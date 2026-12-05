@@ -6,8 +6,14 @@ from sqlalchemy import Engine, create_engine, event, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from lms.config import Settings
-from lms.models import Base, UserAccount, UserRole
+from lms.models import Base, MemberCategory, UserAccount, UserRole
 from lms.security import hash_password
+
+# CR-01: lending policy per category (BR-01 loan limit, BR-02 loan period).
+DEFAULT_CATEGORIES = [
+    {"id": 1, "code": "Student", "loan_limit": 3, "loan_period_days": 14},
+    {"id": 2, "code": "Staff", "loan_limit": 6, "loan_period_days": 28},
+]
 
 
 def create_db_engine(database_url: str) -> Engine:
@@ -24,9 +30,12 @@ def create_db_engine(database_url: str) -> Engine:
 
 
 def init_db(engine: Engine, settings: Settings) -> None:
-    """Creates the schema and the first librarian account if missing."""
+    """Creates the schema and the seed data (categories, first librarian) if missing."""
     Base.metadata.create_all(engine)
     with Session(engine) as session:
+        for data in DEFAULT_CATEGORIES:
+            if session.get(MemberCategory, data["id"]) is None:
+                session.add(MemberCategory(**data))
         email = UserAccount.normalize_email(settings.admin_email)
         if session.scalar(select(UserAccount).where(UserAccount.email == email)) is None:
             session.add(UserAccount(email=email, role=UserRole.LIBRARIAN,

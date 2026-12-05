@@ -51,6 +51,12 @@ classDiagram
             +suspend() void
             +reactivate() void
         }
+        class MemberCategory {
+            <<entity — Strategy as data>>
+            +code: str
+            +loan_limit: int
+            +loan_period_days: int
+        }
         class Copy {
             <<entity — State pattern via transition table>>
             +barcode: str
@@ -104,6 +110,7 @@ classDiagram
     CirculationService ..> Loan
     CirculationService ..> Reservation
     CirculationService ..> Rules
+    Member --> "1" MemberCategory
     Loan --> "1" Copy
     Loan --> "1" Member
     Reservation --> "0..1" Copy : held_copy

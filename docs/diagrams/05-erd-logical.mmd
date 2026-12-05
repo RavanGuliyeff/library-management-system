@@ -5,10 +5,17 @@ erDiagram
         varchar password_hash
         varchar role "Librarian | Member"
     }
+    member_categories {
+        int id PK
+        varchar code UK
+        int loan_limit
+        int loan_period_days
+    }
     members {
         int id PK
         varchar full_name
         int user_account_id FK,UK
+        int category_id FK
         date membership_expires_on
         bool is_suspended
     }
@@ -64,6 +71,7 @@ erDiagram
         int recorded_by FK
     }
     user_accounts ||--o| members : ""
+    member_categories ||--o{ members : ""
     titles ||--|{ title_authors : ""
     authors ||--o{ title_authors : ""
     titles ||--o{ copies : ""

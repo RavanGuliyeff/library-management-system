@@ -57,6 +57,7 @@ class MemberCreate(BaseModel):
     full_name: str
     email: EmailStr
     password: str = Field(min_length=8)
+    category: str = Field(examples=["Student", "Staff"])
     membership_expires_on: date
 
 
@@ -64,6 +65,7 @@ class MemberOut(BaseModel):
     id: int
     full_name: str
     email: str
+    category: str
     membership_expires_on: date
     is_suspended: bool
 

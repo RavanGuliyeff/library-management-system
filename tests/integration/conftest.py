@@ -34,12 +34,12 @@ class Api:
         self._seq += 1
         return self._seq
 
-    def member(self, expires: str = "2027-12-31") -> tuple[int, str]:
+    def member(self, category: str = "Student", expires: str = "2027-12-31") -> tuple[int, str]:
         n = self._next()
         email = f"member{n}@test.az"
         r = self.client.post("/members", headers=self.auth(self.lib), json={
             "full_name": f"Member {n}", "email": email, "password": "Password1!",
-            "membership_expires_on": expires})
+            "category": category, "membership_expires_on": expires})
         assert r.status_code == 201, r.text
         return r.json()["id"], self.login(email, "Password1!")
 

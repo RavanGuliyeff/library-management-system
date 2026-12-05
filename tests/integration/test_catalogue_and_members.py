@@ -55,12 +55,19 @@ def test_mark_copy_lost_then_cannot_lend(api):  # TC-I12 (FR-06)
 
 def test_register_member_and_duplicate_email(api):  # TC-I13 (AC-08.1, AC-08.2)
     body = {"full_name": "Aysel M", "email": "aysel@test.az", "password": "Password1!",
-            "membership_expires_on": "2027-06-30"}
+            "category": "Staff", "membership_expires_on": "2027-06-30"}
     r = api.client.post("/members", headers=api.auth(api.lib), json=body)
-    assert r.status_code == 201 and not r.json()["is_suspended"]
+    assert r.status_code == 201 and r.json()["category"] == "Staff" and not r.json()["is_suspended"]
     body["email"] = "AYSEL@test.az"
     r = api.client.post("/members", headers=api.auth(api.lib), json=body)
     assert r.status_code == 409 and r.json()["rule"] == "DUP-EMAIL"
+
+
+def test_register_member_unknown_category(api):  # TC-I14
+    r = api.client.post("/members", headers=api.auth(api.lib), json={
+        "full_name": "X", "email": "x@test.az", "password": "Password1!", "category": "Gold",
+        "membership_expires_on": "2027-01-01"})
+    assert r.status_code == 400 and r.json()["rule"] == "VAL-CATEGORY"
 
 
 def test_suspend_blocks_and_reactivate_allows(api):  # TC-I15 (FR-09, AC-11.4)
