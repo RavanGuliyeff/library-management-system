@@ -14,19 +14,22 @@ from lms.services.circulation import CirculationService
 # ------------------------------------------------------------------ UC-01 check out
 
 
-def test_checkout_due_date(api):  # TC-I16 (AC-11.1, BR-02)
-    member_id, _ = api.member()
-    _, barcodes = api.title(copies=1)
-    r1 = api.checkout(member_id, barcodes[0])
-    assert r1.status_code == 201
+def test_checkout_student_and_staff_due_dates(api):  # TC-I16 (AC-11.1, BR-02, CR-01)
+    student, _ = api.member("Student")
+    staff, _ = api.member("Staff")
+    _, barcodes = api.title(copies=2)
+    r1 = api.checkout(student, barcodes[0])
+    r2 = api.checkout(staff, barcodes[1])
+    assert r1.status_code == r2.status_code == 201
     assert r1.json()["due_date"] == "2026-12-15"   # 14 days
+    assert r2.json()["due_date"] == "2026-12-29"   # 28 days
     title = api.client.get("/titles", params={"q": r1.json()["title"]}).json()[0]
     assert title["available_copies"] == 0
 
 
-def test_checkout_loan_limit(api):  # TC-I17 (AC-11.2, BR-01)
-    limit = 5
-    member_id, _ = api.member()
+@pytest.mark.parametrize(("category", "limit"), [("Student", 3), ("Staff", 6)])
+def test_checkout_loan_limit(api, category, limit):  # TC-I17 (AC-11.2, BR-01)
+    member_id, _ = api.member(category)
     _, barcodes = api.title(copies=limit + 1)
     for barcode in barcodes[:limit]:
         assert api.checkout(member_id, barcode).status_code == 201
@@ -153,7 +156,7 @@ def test_reserve_rejected_twice_or_when_borrowing(api):  # TC-I27 (AC-14.3)
 
 
 def test_reserve_limit_three(api):  # TC-I28 (AC-14.3, BR-06 limit)
-    borrower, _ = api.member()
+    borrower, _ = api.member("Staff")
     _, token = api.member()
     titles = []
     for _ in range(4):

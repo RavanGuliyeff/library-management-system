@@ -2,8 +2,10 @@
 
 from datetime import UTC, date, datetime, timedelta
 
-from lms.models import Member, UserAccount, UserRole
+from lms.models import Member, MemberCategory, UserAccount, UserRole
 
+STUDENT = MemberCategory(id=1, code="Student", loan_limit=3, loan_period_days=14)
+STAFF = MemberCategory(id=2, code="Staff", loan_limit=6, loan_period_days=28)
 TODAY = date(2026, 12, 1)
 
 
@@ -27,7 +29,8 @@ class FixedClock:
         self._today = today
 
 
-def make_member(*, suspended: bool = False, expires_on: date = date(2027, 12, 31)) -> Member:
+def make_member(category: MemberCategory = STUDENT, *, suspended: bool = False,
+                expires_on: date = date(2027, 12, 31)) -> Member:
     account = UserAccount(email="m@test.az", role=UserRole.MEMBER, password_hash="x")
-    return Member(full_name="Test Member", account=account,
+    return Member(full_name="Test Member", account=account, category=category,
                   membership_expires_on=expires_on, is_suspended=suspended)

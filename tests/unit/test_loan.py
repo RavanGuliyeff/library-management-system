@@ -6,20 +6,21 @@ import pytest
 
 from lms.errors import BusinessRuleError
 from lms.models import Copy, CopyStatus, Loan
-from tests.helpers import TODAY, make_member
+from tests.helpers import STAFF, STUDENT, TODAY, make_member
 
 NOW = datetime(2026, 12, 1, 12)
 
 
-def open_loan(renewals=0) -> Loan:
-    loan = Loan.open(copy=Copy(barcode="B", status=CopyStatus.ON_LOAN), member=make_member(),
+def open_loan(category=STUDENT, renewals=0) -> Loan:
+    loan = Loan.open(copy=Copy(barcode="B", status=CopyStatus.ON_LOAN), member=make_member(category),
                      today=TODAY, now=NOW, actor_id=1)
     loan.renewal_count = renewals
     return loan
 
 
-def test_due_date_is_14_days():  # TC-U52
-    assert open_loan().due_date == TODAY + timedelta(days=14)
+@pytest.mark.parametrize(("tc", "category", "days"), [("TC-U52", STUDENT, 14), ("TC-U53", STAFF, 28)])
+def test_due_date_by_category(tc, category, days):
+    assert open_loan(category).due_date == TODAY + timedelta(days=days)
 
 
 @pytest.mark.parametrize(("tc", "renewals", "allowed"),

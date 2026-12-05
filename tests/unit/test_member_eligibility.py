@@ -19,7 +19,7 @@ from datetime import timedelta
 import pytest
 
 from lms.errors import BusinessRuleError
-from tests.helpers import TODAY, make_member
+from tests.helpers import STAFF, STUDENT, TODAY, make_member
 
 
 def check(member, *, loans=0, fines=0, overdue=False):
@@ -34,13 +34,13 @@ def check(member, *, loans=0, fines=0, overdue=False):
         ("TC-U22", False, True, True, 900, 9, "BR-03"),    # R2
         ("TC-U23", False, False, True, 900, 9, "BR-03"),   # R3
         ("TC-U24", False, False, False, 900, 9, "BR-03"),  # R4
-        ("TC-U25", False, False, False, 0, 5, "BR-01"),    # R5
+        ("TC-U25", False, False, False, 0, 3, "BR-01"),    # R5
         ("TC-U26", False, False, False, 0, 0, None),       # R6
     ],
 )
 def test_decision_table(tc, suspended, expired, overdue, fines, loans, expected):
     expires = TODAY - timedelta(days=1) if expired else TODAY + timedelta(days=365)
-    member = make_member(suspended=suspended, expires_on=expires)
+    member = make_member(STUDENT, suspended=suspended, expires_on=expires)
     if expected is None:
         check(member, loans=loans, fines=fines, overdue=overdue)
         return
@@ -60,14 +60,16 @@ def test_fine_threshold_boundary(tc, fines, allowed):
 
 
 @pytest.mark.parametrize(
-    ("tc", "loans", "allowed"),
+    ("tc", "category", "loans", "allowed"),
     [
-        ("TC-U29", 4, True),   # limit - 1
-        ("TC-U30", 5, False),  # limit
+        ("TC-U29", STUDENT, 2, True),   # limit - 1
+        ("TC-U30", STUDENT, 3, False),  # limit
+        ("TC-U31", STAFF, 5, True),     # limit - 1 (CR-01)
+        ("TC-U32", STAFF, 6, False),    # limit (CR-01)
     ],
 )
-def test_loan_limit_boundary(tc, loans, allowed):
-    member = make_member()
+def test_loan_limit_boundary(tc, category, loans, allowed):
+    member = make_member(category)
     if allowed:
         check(member, loans=loans)
     else:
