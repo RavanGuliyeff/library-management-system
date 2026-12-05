@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    actor M as Member
+    actor L as Librarian
+    participant R as routes (API)
+    participant S as CirculationService
+    participant DB as Database
+    Note over M,DB: UC-12 View my account (FR-19)
+    M->>R: GET /members/{id}/loans, /reservations, /fines
+    R->>S: member_loans / member_reservations / fine_balance_cents
+    S->>S: actor.ensure_self_or_librarian(id)
+    alt id is not the member's own id
+        R-->>M: 403 Problem Details {rule: AUTH-OWNER}
+    else own data
+        S->>DB: SELECT loans / reservations + queue position / SUM(fines) − SUM(payments)
+        R-->>M: 200 data
+    end
+    Note over L,DB: UC-11 Record fine payment (FR-18)
+    L->>R: POST /members/{id}/payments {amount}
+    R->>S: record_payment(id, cents, actor)
+    S->>S: FinePayment.validate_amount(amount, balance)
+    alt amount ≤ 0 or amount > balance
+        R-->>L: 400 / 422 Problem Details (VAL-AMOUNT / FINE-01)
+    else valid
+        S->>DB: INSERT fine_payment
+        R-->>L: 200 {unpaid}
+    end
+    Note over L,DB: UC-13 View overdue loans (FR-20)
+    L->>R: GET /loans/overdue
+    R->>S: overdue_loans(actor)
+    S->>DB: SELECT open loans WHERE due_date < today ORDER BY due_date
+    R-->>L: 200 [loans]

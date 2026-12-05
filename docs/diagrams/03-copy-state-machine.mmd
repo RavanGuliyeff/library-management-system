@@ -1,0 +1,14 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Available : copy added [FR-04]
+    Available --> OnLoan : check out [FR-11]
+    OnLoan --> Available : return, queue empty [FR-12]
+    OnLoan --> OnHold : return, queue not empty [FR-15]
+    OnHold --> OnLoan : holder checks out [FR-11, BR-04]
+    OnHold --> OnHold : hold expired or cancelled, next in queue [FR-16, FR-17]
+    OnHold --> Available : hold expired or cancelled, queue empty [FR-16, FR-17]
+    Available --> Lost : mark lost [FR-06]
+    OnLoan --> Lost : mark lost [FR-06]
+    Available --> Withdrawn : withdraw [FR-06]
+    Lost --> [*]
+    Withdrawn --> [*]

@@ -1,0 +1,111 @@
+classDiagram
+    direction TB
+    namespace api {
+        class Routes {
+            <<FastAPI routers — Controller>>
+            +check_out(body, service, actor) LoanOut
+            +return_copy(body, service, actor) ReturnOut
+            +renew(loan_id, service, actor) LoanOut
+            +reserve(body, service, actor) ReservationOut
+        }
+        class Deps {
+            <<Dependency Injection>>
+            +get_session() Session
+            +get_actor(credentials) Actor
+            +get_circulation(session, clock) CirculationService
+        }
+    }
+    namespace services {
+        class CirculationService {
+            <<Service Layer / Facade>>
+            -session: Session
+            -clock: Clock
+            +check_out(member_id, barcode, actor) Loan
+            +return_copy(barcode, actor) ReturnResult
+            +renew(loan_id, actor) Loan
+            +reserve(member_id, title_id, actor) ReservationView
+            +cancel_reservation(reservation_id, actor) Reservation
+            +expire_holds(actor) int
+            +fine_balance_cents(member_id) int
+            +record_payment(member_id, amount_cents, actor) int
+            -_pass_copy_to_next_reservation(copy, today) int
+            -_commit() void
+        }
+        class Actor {
+            <<value object>>
+            +user_id: int
+            +role: UserRole
+            +member_id: int
+            +ensure_librarian() void
+            +ensure_self_or_librarian(member_id) void
+        }
+    }
+    namespace domain {
+        class Member {
+            <<entity>>
+            +id: int
+            +full_name: str
+            +membership_expires_on: date
+            +is_suspended: bool
+            +ensure_can_borrow(active_loans, unpaid_fine_cents, has_overdue_loan, today) void
+            +suspend() void
+            +reactivate() void
+        }
+        class Copy {
+            <<entity — State pattern via transition table>>
+            +barcode: str
+            +status: CopyStatus
+            +version: int
+            +transition_to(target) void
+            +ensure_can_be_lent_to(member_id, hold_member_id) void
+            +can_transition(source, target)$ bool
+        }
+        class Loan {
+            <<entity>>
+            +due_date: date
+            +returned_on: date
+            +renewal_count: int
+            +fine_cents: int
+            +open(copy, member, today, now, actor_id)$ Loan
+            +renew(today, title_has_active_reservation, loan_period_days) void
+            +close(today, now, actor_id) int
+            +is_overdue(today) bool
+        }
+        class Reservation {
+            <<entity>>
+            +status: ReservationStatus
+            +hold_expires_on: date
+            +mark_ready(copy, today) void
+            +fulfil() void
+            +cancel() void
+            +expire() void
+            +is_hold_expired(today) bool
+        }
+        class Rules {
+            <<module — pure functions>>
+            +calculate_fine_cents(due, returned)$ int
+            +validate_isbn(raw)$ str
+            +ensure_can_reserve(...)$ void
+        }
+        class Clock {
+            <<interface>>
+            +today() date
+            +utcnow() datetime
+        }
+        class SystemClock
+    }
+    Routes ..> Deps : uses
+    Routes ..> CirculationService : calls
+    Deps ..> CirculationService : creates
+    CirculationService ..> Actor : checks
+    CirculationService --> Clock : injected
+    CirculationService ..> Member
+    CirculationService ..> Copy
+    CirculationService ..> Loan
+    CirculationService ..> Reservation
+    CirculationService ..> Rules
+    Loan --> "1" Copy
+    Loan --> "1" Member
+    Reservation --> "0..1" Copy : held_copy
+    Loan ..> Rules : fine
+    SystemClock ..|> Clock

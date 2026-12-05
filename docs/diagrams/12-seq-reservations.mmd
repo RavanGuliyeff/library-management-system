@@ -1,0 +1,40 @@
+sequenceDiagram
+    autonumber
+    actor M as Member
+    actor T as Scheduler / Librarian
+    participant R as routes (API)
+    participant S as CirculationService
+    participant Rs as Reservation
+    participant Cp as Copy
+    participant DB as Database
+    Note over M,DB: UC-08 Reserve title (FR-14, BR-06)
+    M->>R: POST /reservations {title_id}
+    R->>S: reserve(member_id from token, title_id)
+    S->>DB: any Available copy? borrows title? active reservations?
+    S->>S: rules.ensure_can_reserve(...)
+    alt rule violated
+        R-->>M: 422 Problem Details {rule: "BR-06"}
+    else allowed
+        S->>DB: INSERT reservation (Waiting)
+        R-->>M: 201 {queue_position}
+    end
+    Note over M,DB: UC-09 Cancel reservation (FR-17)
+    M->>R: DELETE /reservations/{id}
+    R->>S: cancel_reservation(id, actor)
+    S->>Rs: cancel()
+    opt reservation was ReadyForPickup
+        S->>S: _pass_copy_to_next_reservation(copy)
+        S->>Cp: transition_to(OnHold for next member, or Available)
+    end
+    S->>DB: COMMIT
+    R-->>M: 200 {status: Cancelled}
+    Note over T,DB: UC-10 Expire holds (FR-16, BR-08) — run once a day
+    T->>R: POST /holds/expire
+    R->>S: expire_holds(actor)
+    S->>DB: SELECT ReadyForPickup WHERE hold_expires_on < today
+    loop for each expired hold
+        S->>Rs: expire()
+        S->>S: _pass_copy_to_next_reservation(copy)
+    end
+    S->>DB: COMMIT
+    R-->>T: 200 {expired: n}

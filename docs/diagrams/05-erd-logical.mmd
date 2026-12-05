@@ -1,0 +1,75 @@
+erDiagram
+    user_accounts {
+        int id PK
+        varchar email UK
+        varchar password_hash
+        varchar role "Librarian | Member"
+    }
+    members {
+        int id PK
+        varchar full_name
+        int user_account_id FK,UK
+        date membership_expires_on
+        bool is_suspended
+    }
+    authors {
+        int id PK
+        varchar name UK
+    }
+    titles {
+        int id PK
+        varchar isbn UK
+        varchar name
+        int publication_year
+    }
+    title_authors {
+        int title_id PK,FK
+        int author_id PK,FK
+    }
+    copies {
+        int id PK
+        int title_id FK
+        varchar barcode UK
+        varchar status
+        int version "optimistic lock"
+    }
+    loans {
+        int id PK
+        int copy_id FK "unique where returned_on is null"
+        int member_id FK
+        date checked_out_on
+        date due_date
+        date returned_on
+        int renewal_count
+        int fine_cents
+        datetime checked_out_at
+        int checked_out_by FK
+        datetime returned_at
+        int returned_by FK
+    }
+    reservations {
+        int id PK
+        int title_id FK
+        int member_id FK
+        datetime created_at
+        varchar status
+        int held_copy_id FK
+        date hold_expires_on
+    }
+    fine_payments {
+        int id PK
+        int member_id FK
+        int amount_cents
+        datetime paid_at
+        int recorded_by FK
+    }
+    user_accounts ||--o| members : ""
+    titles ||--|{ title_authors : ""
+    authors ||--o{ title_authors : ""
+    titles ||--o{ copies : ""
+    copies ||--o{ loans : ""
+    members ||--o{ loans : ""
+    titles ||--o{ reservations : ""
+    members ||--o{ reservations : ""
+    copies |o--o| reservations : ""
+    members ||--o{ fine_payments : ""

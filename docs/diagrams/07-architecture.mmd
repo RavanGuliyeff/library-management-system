@@ -1,0 +1,40 @@
+flowchart TB
+    client["HTTP client<br/>(Swagger UI, curl, tests)"]
+    subgraph app["lms (Python package)"]
+        direction TB
+        subgraph api["API layer — lms.api"]
+            routes["routes.py<br/>endpoints"]
+            schemas["schemas.py<br/>request/response DTOs"]
+            deps["deps.py<br/>DI, authentication"]
+            problems["problems.py<br/>RFC 9457 errors"]
+        end
+        subgraph services["Service layer — lms.services"]
+            circ["circulation.py"]
+            cat["catalog.py"]
+            mem["members.py"]
+            auth["auth.py"]
+            actor["actor.py<br/>authorization"]
+        end
+        subgraph domain["Domain layer — lms.models, lms.rules"]
+            models["Entities with behaviour<br/>Member, Copy, Loan, Reservation"]
+            rules["Pure rules<br/>fines, ISBN, BR-06"]
+        end
+        subgraph infra["Infrastructure — lms.db, lms.security, lms.clock, lms.config"]
+            db["SQLAlchemy engine/session"]
+            sec["PBKDF2 + JWT"]
+            clock["SystemClock"]
+        end
+    end
+    sqlite[("SQLite file<br/>lms.db")]
+    client -->|"JSON over HTTP + Bearer token"| routes
+    routes --> deps
+    routes --> schemas
+    routes --> circ & cat & mem & auth
+    circ & cat & mem --> models
+    circ --> rules
+    circ & cat & mem --> actor
+    auth --> sec
+    deps --> sec
+    deps --> clock
+    circ & cat & mem --> db
+    db --> sqlite
