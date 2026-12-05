@@ -138,7 +138,8 @@ class CopyStatus(enum.StrEnum):
 
 # State machine of a copy (docs/02-analysis-and-design.md). Every transition maps to a requirement.
 ALLOWED_COPY_TRANSITIONS: dict[CopyStatus, frozenset[CopyStatus]] = {
-    CopyStatus.AVAILABLE: frozenset({CopyStatus.ON_LOAN, CopyStatus.LOST, CopyStatus.WITHDRAWN}),
+    CopyStatus.AVAILABLE: frozenset({CopyStatus.ON_LOAN, CopyStatus.ON_HOLD, CopyStatus.LOST,
+                                     CopyStatus.WITHDRAWN}),
     CopyStatus.ON_LOAN: frozenset({CopyStatus.AVAILABLE, CopyStatus.ON_HOLD, CopyStatus.LOST}),
     CopyStatus.ON_HOLD: frozenset({CopyStatus.ON_LOAN, CopyStatus.ON_HOLD, CopyStatus.AVAILABLE}),
     CopyStatus.LOST: frozenset(),

@@ -1,13 +1,14 @@
 """Catalogue use cases: FR-03 to FR-06."""
 
 from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from lms import rules
 from lms.errors import BusinessRuleError, ConflictError, InvalidInputError, NotFoundError
-from lms.models import Author, Copy, CopyStatus, Title
+from lms.models import Author, Copy, CopyStatus, Reservation, ReservationStatus, Title
 
 
 @dataclass(frozen=True)
@@ -37,8 +38,8 @@ def add_title(session: Session, *, isbn: str, name: str, publication_year: int,
     return title
 
 
-def add_copy(session: Session, *, title_id: int, barcode: str) -> Copy:
-    """FR-04."""
+def add_copy(session: Session, *, title_id: int, barcode: str, today: date) -> Copy:
+    """FR-04. If members are waiting for the title, the new copy is held for the first (FR-15)."""
     title = session.get(Title, title_id)
     if title is None:
         raise NotFoundError("NF-TITLE", f"Title {title_id} not found.")
@@ -49,6 +50,14 @@ def add_copy(session: Session, *, title_id: int, barcode: str) -> Copy:
         raise ConflictError("DUP-BARCODE", f"A copy with barcode {barcode} already exists.")
     copy = Copy(title=title, barcode=barcode, status=CopyStatus.AVAILABLE)
     session.add(copy)
+    waiting = session.scalar(
+        select(Reservation)
+        .where(Reservation.title_id == title_id, Reservation.status == ReservationStatus.WAITING)
+        .order_by(Reservation.id).limit(1)
+    )
+    if waiting is not None:
+        copy.transition_to(CopyStatus.ON_HOLD)
+        waiting.mark_ready(copy, today)
     session.commit()
     return copy
 

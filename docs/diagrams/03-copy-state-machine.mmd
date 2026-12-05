@@ -1,7 +1,9 @@
 stateDiagram-v2
     direction LR
-    [*] --> Available : copy added [FR-04]
+    [*] --> Available : copy added, nobody waiting [FR-04]
+    [*] --> OnHold : copy added, members waiting [FR-04, FR-15]
     Available --> OnLoan : check out [FR-11]
+    Available --> OnHold : hold for waiting member [FR-15]
     OnLoan --> Available : return, queue empty [FR-12]
     OnLoan --> OnHold : return, queue not empty [FR-15]
     OnHold --> OnLoan : holder checks out [FR-11, BR-04]

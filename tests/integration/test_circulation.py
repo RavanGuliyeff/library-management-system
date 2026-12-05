@@ -228,6 +228,19 @@ def test_member_cannot_cancel_others_reservation(api):  # TC-I33 (FR-02)
     assert r.status_code == 403
 
 
+def test_new_copy_goes_to_waiting_member(api):  # TC-I34 (regression for DEF-01)
+    borrower, _ = api.member()
+    member_id, token = api.member()
+    title_id, [barcode] = api.title()
+    api.checkout(borrower, barcode)
+    api.reserve(token, title_id)
+    r = api.client.post(f"/titles/{title_id}/copies", headers=api.auth(api.lib), json={"barcode": "NEW-1"})
+    assert r.json()["status"] == "OnHold"
+    other, _ = api.member()
+    assert api.checkout(other, "NEW-1").json()["rule"] == "BR-04"
+    assert api.checkout(member_id, "NEW-1").status_code == 201
+
+
 # ------------------------------------------------------------------ UC-03 renew
 
 

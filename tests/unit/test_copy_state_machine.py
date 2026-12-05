@@ -1,7 +1,7 @@
 """Copy state machine — state transition testing.
 
-All 25 (source, target) pairs are tested: the 9 valid transitions must succeed (0-switch coverage of
-every transition) and the 16 invalid ones must be rejected with COPY-STATE.
+All 25 (source, target) pairs are tested: the 10 valid transitions must succeed (0-switch coverage of
+every transition) and the 15 invalid ones must be rejected with COPY-STATE.
 """
 
 import itertools
@@ -14,6 +14,7 @@ from lms.models import ALLOWED_COPY_TRANSITIONS, Copy, CopyStatus
 VALID = [
     # (tc, source, target, requirement)
     ("TC-U35", CopyStatus.AVAILABLE, CopyStatus.ON_LOAN, "FR-11 check-out"),
+    ("TC-U36", CopyStatus.AVAILABLE, CopyStatus.ON_HOLD, "FR-04/FR-15 new copy for waiting queue"),
     ("TC-U37", CopyStatus.AVAILABLE, CopyStatus.LOST, "FR-06"),
     ("TC-U38", CopyStatus.AVAILABLE, CopyStatus.WITHDRAWN, "FR-06"),
     ("TC-U39", CopyStatus.ON_LOAN, CopyStatus.AVAILABLE, "FR-12 return, no queue"),
@@ -56,7 +57,7 @@ def test_invalid_transition_rejected(source, target):
 
 
 def test_invalid_count():
-    assert len(INVALID) == 16
+    assert len(INVALID) == 15
 
 
 @pytest.mark.parametrize(
