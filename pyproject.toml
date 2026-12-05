@@ -1,6 +1,6 @@
 [project]
 name = "lms"
-version = "1.0.0"
+version = "1.1.0"
 description = "Library Management System — Software Engineering course project"
 authors = [{ name = "Ravan Guliyev" }]
 requires-python = ">=3.12"

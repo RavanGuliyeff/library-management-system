@@ -54,6 +54,17 @@ class UserAccount(Base):
 # --------------------------------------------------------------------------- members
 
 
+class MemberCategory(Base):
+    """Lending policy per member category (CR-01: BR-01, BR-02). Stored as data, not code."""
+
+    __tablename__ = "member_categories"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), unique=True)
+    loan_limit: Mapped[int] = mapped_column(Integer)
+    loan_period_days: Mapped[int] = mapped_column(Integer)
+
+
 class Member(Base):
     """A registered member (FR-08) and the borrowing-eligibility rules BR-01 and BR-03."""
 
@@ -62,10 +73,12 @@ class Member(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(String(200))
     user_account_id: Mapped[int] = mapped_column(ForeignKey("user_accounts.id"), unique=True)
+    category_id: Mapped[int] = mapped_column(ForeignKey("member_categories.id"))
     membership_expires_on: Mapped[date] = mapped_column(Date)
     is_suspended: Mapped[bool] = mapped_column(default=False)
 
     account: Mapped[UserAccount] = relationship(back_populates="member")
+    category: Mapped[MemberCategory] = relationship()
     loans: Mapped[list[Loan]] = relationship(back_populates="member")
 
     def suspend(self) -> None:
@@ -90,10 +103,11 @@ class Member(Base):
                 f"Unpaid fines of {rules.format_azn(unpaid_fine_cents)} AZN reach the limit of "
                 f"{rules.format_azn(rules.FINE_BLOCK_THRESHOLD_CENTS)} AZN.",
             )
-        if active_loans >= rules.MAX_ACTIVE_LOANS:
+        if active_loans >= self.category.loan_limit:
             raise BusinessRuleError(
                 "BR-01",
-                f"The member has {active_loans} active loans; the limit is {rules.MAX_ACTIVE_LOANS}.",
+                f"The member has {active_loans} active loans; the limit for "
+                f"{self.category.code} is {self.category.loan_limit}.",
             )
 
 
@@ -218,12 +232,12 @@ class Loan(Base):
 
     @classmethod
     def open(cls, *, copy: Copy, member: Member, today: date, now: datetime, actor_id: int) -> Loan:
-        """BR-02: due date = check-out date + loan period."""
+        """BR-02: due date = check-out date + loan period of the member's category."""
         return cls(
             copy=copy,
             member=member,
             checked_out_on=today,
-            due_date=today + timedelta(days=rules.LOAN_PERIOD_DAYS),
+            due_date=today + timedelta(days=member.category.loan_period_days),
             renewal_count=0,
             fine_cents=0,
             checked_out_at=now,

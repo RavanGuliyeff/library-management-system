@@ -41,6 +41,7 @@ def _title_out(title: Title, available: int | None = None, total: int | None = N
 
 def _member_out(member: Member) -> MemberOut:
     return MemberOut(id=member.id, full_name=member.full_name, email=member.account.email,
+                     category=member.category.code,
                      membership_expires_on=member.membership_expires_on,
                      is_suspended=member.is_suspended)
 
@@ -111,7 +112,7 @@ members_router = APIRouter(prefix="/members", tags=["Members"])
                      summary="FR-08 Register a member")
 def register_member(body: MemberCreate, session: SessionDep, _: LibrarianDep) -> MemberOut:
     member = members.register_member(session, full_name=body.full_name, email=body.email,
-                                     password=body.password,
+                                     password=body.password, category_code=body.category,
                                      membership_expires_on=body.membership_expires_on)
     return _member_out(member)
 

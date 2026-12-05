@@ -181,7 +181,7 @@ class CirculationService:
             )
         ) > 0
         loan.renew(today=self.clock.today(), title_has_active_reservation=has_reservation,
-                   loan_period_days=rules.LOAN_PERIOD_DAYS)
+                   loan_period_days=loan.member.category.loan_period_days)
         self._commit()
         return loan
 

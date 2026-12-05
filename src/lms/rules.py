@@ -4,10 +4,6 @@ from datetime import date
 
 from lms.errors import BusinessRuleError, InvalidInputError
 
-# BR-01: maximum number of active loans per member
-MAX_ACTIVE_LOANS = 5
-# BR-02: loan period in days
-LOAN_PERIOD_DAYS = 14
 # BR-03: unpaid fines at or above this amount block borrowing (stored in qepik, 1 AZN = 100 qepik).
 FINE_BLOCK_THRESHOLD_CENTS = 500
 # BR-05
