@@ -27,7 +27,7 @@ sequenceDiagram
                 S->>S: reservation.fulfil()
             end
             S->>Cp: transition_to(OnLoan)
-            S->>S: Loan.open(due = today + 14 days)
+            S->>S: Loan.open(due = today + category.loan_period_days)
             S->>DB: COMMIT (UPDATE copies ... WHERE version = v, INSERT loan)
             alt another request changed the copy first
                 DB-->>S: StaleDataError / unique index violation

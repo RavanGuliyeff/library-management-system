@@ -1,5 +1,6 @@
 erDiagram
     USER_ACCOUNT ||--o| MEMBER : "identifies"
+    MEMBER_CATEGORY ||--o{ MEMBER : "classifies"
     TITLE ||--|{ TITLE_AUTHOR : "has"
     AUTHOR ||--o{ TITLE_AUTHOR : "writes"
     TITLE ||--o{ COPY : "has"

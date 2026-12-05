@@ -1,6 +1,6 @@
 # Analysis and Design Models — Library Management System
 
-**Author:** Ravan Guliyev · **Group:** M636i · **Version:** 1.0
+**Author:** Ravan Guliyev · **Group:** M636i · **Version:** 1.1 (after CR-01)
 
 All diagrams are written as text in [Mermaid](https://mermaid.js.org) (sources: `docs/diagrams/*.mmd`)
 and exported to PNG in the same folder. Identifiers (UC-, FR-, BR-) refer to `01-requirements.md`.
@@ -133,7 +133,9 @@ optimistic locking (NFR-04).
   they are in `authors` with the junction table `title_authors`.
 - **2NF:** every table has a single-column surrogate key, except `title_authors`, whose only attributes
   are its two key columns, so no partial dependency is possible.
-- **3NF:** no non-key attribute depends on another non-key attribute. The unpaid fine balance is **not stored**: it is derived as `SUM(loans.fine_cents) −
+- **3NF:** no non-key attribute depends on another non-key attribute. The loan limit and loan period
+  depend on the category, not on the member, so they are in `member_categories` (introduced by CR-01).
+  The unpaid fine balance is **not stored**: it is derived as `SUM(loans.fine_cents) −
   SUM(fine_payments.amount_cents)`, so it can never disagree with the underlying records.
 
 **Justified denormalization / redundancy.**
@@ -158,6 +160,7 @@ as stereotypes:
 | **Domain Model** (rich entities) | `Member`, `Copy`, `Loan`, `Reservation` | Rules that need only one object's data live in that object and are unit-tested without a database. |
 | **Service Layer / Facade** | `CirculationService` | One entry point per use case; it loads data, calls entity methods and owns the transaction. |
 | **State** (as a transition table) | `Copy.transition_to` | All allowed status changes are in one table that matches the state machine diagram. |
+| **Strategy as data** | `MemberCategory` | Lending policy per category is a row, not an `if` in the code (CR-01). |
 | **Dependency Injection** | `deps.py` (`Depends`) | Routers receive session, clock and current user; tests replace the clock. |
 | **Optimistic Locking** | `Copy.version` | Concurrent check-outs of one copy: exactly one wins (NFR-04). |
 
@@ -226,13 +229,13 @@ created in one place (`main.create_app`, the composition root).
 | **Optimistic locking + partial unique index** | Pessimistic `SELECT ... FOR UPDATE` | SQLite has no row locks; conflicts are rare, so failing fast with 409 is simpler. The unique index is a second safety net in the database itself. |
 | **Money as integer qəpik (cents)** | Float or Decimal columns | Floats round (0.1 + 0.2 ≠ 0.3); SQLite has no exact decimal type. Integers are exact. |
 | **Hold expiry as an explicit operation (UC-10)** | Background thread inside the API | Keeps the API stateless and testable; in production it is called once a day by a scheduler (cron). |
-| **Schema created with `create_all`** | Migration tool (Alembic) | Faster for the first release; the limitation is that every schema change requires recreating the database. |
+| **Schema created with `create_all`** | Migration tool (Alembic) | Faster for the first release; documented as a limitation in the reflection, since CR-01 showed that schema changes then require recreating the database. |
 
 ## 8. Consistency checks
 
 | Rule from the assignment | How it is satisfied |
 | --- | --- |
 | Every use case appears in a sequence diagram | Table in Section 6 (UC-01 to UC-13 all covered). |
-| Every ERD entity corresponds to a domain concept | USER_ACCOUNT, MEMBER, TITLE, AUTHOR, COPY, LOAN, RESERVATION, FINE_PAYMENT = the 8 domain classes; TITLE_AUTHOR is the junction of Title–Author. |
+| Every ERD entity corresponds to a domain concept | USER_ACCOUNT, MEMBER, MEMBER_CATEGORY, TITLE, AUTHOR, COPY, LOAN, RESERVATION, FINE_PAYMENT = the 9 domain classes; TITLE_AUTHOR is the junction of Title–Author. |
 | Every state transition corresponds to a requirement | Table in Section 3. |
 | Code matches the design | Class and method names in the design class diagram are the names in `src/lms`; the transition table is tested against the diagram (TC-U35). Deviations are listed in the reflection. |

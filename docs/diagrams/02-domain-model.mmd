@@ -9,6 +9,11 @@ classDiagram
         membershipExpiresOn
         isSuspended
     }
+    class MemberCategory {
+        code
+        loanLimit
+        loanPeriodDays
+    }
     class Title {
         isbn
         name
@@ -38,6 +43,7 @@ classDiagram
         paidAt
     }
     UserAccount "1" -- "0..1" Member : identifies
+    Member "*" --> "1" MemberCategory : belongs to
     Title "*" -- "1..*" Author : written by
     Title "1" *-- "*" Copy : has
     Member "1" -- "*" Loan : borrows
