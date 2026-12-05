@@ -20,7 +20,7 @@ def test_hash_format_and_iterations():  # TC-U72
     stored = hash_password("Secret123!")
     algorithm, iterations, _salt, _digest = stored.split("$")
     assert algorithm == "pbkdf2_sha256"
-    assert int(iterations) >= 100_000 == 100_000 or PBKDF2_ITERATIONS >= 100_000
+    assert int(iterations) == PBKDF2_ITERATIONS >= 100_000
     assert "Secret123!" not in stored
 
 
