@@ -1,0 +1,29 @@
+[project]
+name = "lms"
+version = "1.0.0"
+description = "Library Management System — Software Engineering course project"
+authors = [{ name = "Ravan Guliyev" }]
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["integration: tests that go through the HTTP API and a real SQLite database"]
+filterwarnings = ["ignore:Using `httpx` with:DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["src/lms"]
+branch = true
+omit = ["src/lms/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[tool.ruff]
+line-length = 110
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
