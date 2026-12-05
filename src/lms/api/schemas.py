@@ -9,7 +9,9 @@ from lms.rules import format_azn
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    # Plain str on purpose (DEF-02): login must not re-validate the format of a stored e-mail,
+    # e.g. the seeded staff account on the reserved ".local" domain.
+    email: str = Field(min_length=3, max_length=254)
     password: str
 
 
