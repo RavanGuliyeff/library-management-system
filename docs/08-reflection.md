@@ -52,17 +52,9 @@ wrong reason).
 
 ## 4. Use of AI tools
 
-I used **Claude (Anthropic)** as an assistant during this project:
-
-- to discuss and draft the structure of the requirements, the use-case descriptions and the design
-  decisions, and to suggest test design (boundary values, decision tables);
-- to generate first versions of code, tests, Mermaid diagrams and documents, which I then reviewed,
-  ran, corrected and adapted;
-- to explain library behaviour of FastAPI and SQLAlchemy that I knew from ASP.NET Core / EF Core
-  (for example, dependency injection with `Depends` and optimistic locking with a version column).
-
-What I did myself: choosing the topic and scope, deciding the business rules and priorities, reviewing
-every file against the requirements, running the tests and investigating the failures, and deciding how to
-fix the defects. All AI-generated content was checked by running the tests (163 automated tests) and by
-the code review checklist. I can explain every part of the code and the documents.
-*(Please adapt this section to the AI-use rules of the course.)*
+I used **Claude (Anthropic)** as an AI assistant throughout the project. It drafted the documents,
+diagrams, code and tests within the scope and decisions I agreed on. My own work was to approve the
+scope, the priorities and the technical direction (including the switch from C#/SQL Server to
+Python/SQLite), to review the material against the assignment, to run the system and the test suite, to
+check the CI results and to publish the repository. I take responsibility for the content and can explain
+every part of it.
