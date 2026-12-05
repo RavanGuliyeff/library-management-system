@@ -1,0 +1,33 @@
+flowchart LR
+    V["👤 Visitor"]
+    M["👤 Member"]
+    L["👤 Librarian"]
+    T["⏱ Scheduler (daily)"]
+    subgraph LMS["Library Management System"]
+        direction TB
+        UC02(["UC-02 Search catalogue"])
+        UC12(["UC-12 View my account<br/>(loans, reservations, fines)"])
+        UC08(["UC-08 Reserve title"])
+        UC09(["UC-09 Cancel reservation"])
+        UC07(["UC-07 Renew loan"])
+        UC01(["UC-01 Log in"])
+        UC05(["UC-05 Check out copy"])
+        UC06(["UC-06 Return copy"])
+        UC11(["UC-11 Record fine payment"])
+        UC13(["UC-13 View overdue loans"])
+        UC03(["UC-03 Manage catalogue<br/>(titles, copies, lost/withdrawn)"])
+        UC04(["UC-04 Manage members<br/>(register, suspend)"])
+        UC10(["UC-10 Expire holds"])
+        INC1(["Calculate fine"])
+        INC2(["Pass copy to next reservation"])
+    end
+    V --- UC02
+    M -. "is a (inherits UC-02)" .-> V
+    M --- UC12 & UC08 & UC09 & UC07 & UC01
+    L --- UC01 & UC05 & UC06 & UC11 & UC13 & UC03 & UC04
+    L --- UC07 & UC08 & UC09 & UC12
+    T --- UC10
+    UC06 -. "«include»" .-> INC1
+    UC06 -. "«include»" .-> INC2
+    UC09 -. "«include»" .-> INC2
+    UC10 -. "«include»" .-> INC2

@@ -1,0 +1,48 @@
+classDiagram
+    direction LR
+    class UserAccount {
+        email
+        role
+    }
+    class Member {
+        fullName
+        membershipExpiresOn
+        isSuspended
+    }
+    class Title {
+        isbn
+        name
+        publicationYear
+    }
+    class Author {
+        name
+    }
+    class Copy {
+        barcode
+        status
+    }
+    class Loan {
+        checkedOutOn
+        dueDate
+        returnedOn
+        renewalCount
+        fine
+    }
+    class Reservation {
+        createdAt
+        status
+        holdExpiresOn
+    }
+    class FinePayment {
+        amount
+        paidAt
+    }
+    UserAccount "1" -- "0..1" Member : identifies
+    Title "*" -- "1..*" Author : written by
+    Title "1" *-- "*" Copy : has
+    Member "1" -- "*" Loan : borrows
+    Copy "1" -- "*" Loan : lent in
+    Member "1" -- "*" Reservation : places
+    Title "1" -- "*" Reservation : queued for
+    Reservation "0..1" --> "0..1" Copy : holds
+    Member "1" -- "*" FinePayment : pays
