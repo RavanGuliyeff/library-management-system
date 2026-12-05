@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from lms.errors import ConflictError
-from lms.models import UserRole
+from lms.models import CopyStatus, UserRole
 from lms.services.actor import Actor
 from lms.services.circulation import CirculationService
 
@@ -310,9 +310,11 @@ def test_concurrent_checkout_only_one_succeeds(api, app, clock):  # TC-N04 (NFR-
     factory = app.state.session_factory
     with factory() as s1, factory() as s2:
         service1, service2 = CirculationService(s1, clock), CirculationService(s2, clock)
-        # both requests read the copy while it is still Available ...
-        service1._copy_by_barcode(barcode)
-        service2._copy_by_barcode(barcode)
+        # both requests read the copy while it is still Available (keep references: the session's
+        # identity map is weak, an unreferenced object would simply be re-read from the database) ...
+        copy1 = service1._copy_by_barcode(barcode)
+        copy2 = service2._copy_by_barcode(barcode)
+        assert copy1.status == copy2.status == CopyStatus.AVAILABLE
         # ... then both try to lend it
         service1.check_out(member_id=a, barcode=barcode, actor=librarian)
         with pytest.raises(ConflictError):
