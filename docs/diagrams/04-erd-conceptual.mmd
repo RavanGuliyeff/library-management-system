@@ -1,0 +1,13 @@
+erDiagram
+    USER_ACCOUNT ||--o| MEMBER : "identifies"
+    TITLE ||--|{ TITLE_AUTHOR : "has"
+    AUTHOR ||--o{ TITLE_AUTHOR : "writes"
+    TITLE ||--o{ COPY : "has"
+    MEMBER ||--o{ LOAN : "borrows"
+    COPY ||--o{ LOAN : "is lent in"
+    MEMBER ||--o{ RESERVATION : "places"
+    TITLE ||--o{ RESERVATION : "is reserved in"
+    COPY |o--o| RESERVATION : "is held for"
+    MEMBER ||--o{ FINE_PAYMENT : "pays"
+    USER_ACCOUNT ||--o{ LOAN : "records (staff)"
+    USER_ACCOUNT ||--o{ FINE_PAYMENT : "records (staff)"

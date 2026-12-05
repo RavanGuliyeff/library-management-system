@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor U as Member / Librarian
+    participant R as routes (API)
+    participant A as services.auth
+    participant DB as Database
+    participant C as services.catalog
+    Note over U,C: UC-01 Log in
+    U->>R: POST /auth/login {email, password}
+    R->>A: login(email, password)
+    A->>DB: SELECT user_account by e-mail
+    DB-->>A: account (or none)
+    alt account found and password hash matches
+        A-->>R: JWT (sub, role, member_id, exp)
+        R-->>U: 200 {access_token}
+    else unknown e-mail or wrong password
+        A-->>R: AuthenticationError(AUTH-LOGIN)
+        R-->>U: 401 Problem Details (same message for both cases)
+    end
+    Note over U,C: UC-02 Search catalogue (no token needed)
+    U->>R: GET /titles?q=harry
+    R->>C: search_titles("harry")
+    C->>DB: SELECT titles + count of Available copies<br/>WHERE name/author LIKE %harry% OR isbn = ...
+    DB-->>C: rows
+    C-->>R: results
+    R-->>U: 200 [{title, authors, available_copies, total_copies}]

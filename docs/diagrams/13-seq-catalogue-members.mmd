@@ -1,0 +1,41 @@
+sequenceDiagram
+    autonumber
+    actor L as Librarian
+    participant R as routes (API)
+    participant C as services.catalog
+    participant Mm as services.members
+    participant DB as Database
+    Note over L,DB: UC-03 Manage catalogue (FR-03, FR-04, FR-06)
+    L->>R: POST /titles {isbn, name, year, authors}
+    R->>C: add_title(...)
+    C->>C: validate_isbn(isbn)
+    alt invalid ISBN
+        R-->>L: 400 Problem Details {rule: VAL-ISBN}
+    else ISBN already exists
+        R-->>L: 409 Problem Details {rule: DUP-ISBN}
+    else valid
+        C->>DB: INSERT title, authors (find or create)
+        R-->>L: 201 {title}
+    end
+    L->>R: POST /titles/{id}/copies {barcode}
+    R->>C: add_copy(title_id, barcode, today)
+    C->>DB: INSERT copy (Available)
+    opt members are waiting for this title
+        C->>C: copy → OnHold, first reservation → ReadyForPickup
+    end
+    R-->>L: 201 {copy}
+    L->>R: PATCH /copies/{id}/status {Lost | Withdrawn}
+    R->>C: mark_copy(...) → copy.transition_to(...)
+    R-->>L: 200 or 422 (COPY-STATE)
+    Note over L,DB: UC-04 Manage members (FR-08, FR-09)
+    L->>R: POST /members {name, email, password, category, expiry}
+    R->>Mm: register_member(...)
+    alt e-mail already registered
+        R-->>L: 409 {rule: DUP-EMAIL}
+    else
+        Mm->>DB: INSERT user_account (hashed password) + member
+        R-->>L: 201 {member}
+    end
+    L->>R: POST /members/{id}/suspend
+    R->>Mm: set_suspended(id, true)
+    R-->>L: 200 {is_suspended: true}

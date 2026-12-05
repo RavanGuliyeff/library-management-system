@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor L as Librarian
+    participant R as routes (API)
+    participant S as CirculationService
+    participant Ln as Loan
+    participant Cp as Copy
+    participant Rs as Reservation
+    participant DB as Database
+    Note over L,DB: UC-06 Return copy (FR-12, FR-15, BR-07)
+    L->>R: POST /returns {barcode}
+    R->>S: return_copy(barcode, actor)
+    S->>DB: load copy and its open loan
+    alt no open loan for this copy
+        S-->>R: BusinessRuleError(LOAN-NONE)
+        R-->>L: 422 Problem Details
+    else open loan found
+        S->>Ln: close(today, now, actor_id)
+        Ln->>Ln: fine = calculate_fine_cents(due_date, today)
+        Ln-->>S: fine
+        S->>DB: SELECT oldest Waiting reservation for the title
+        alt a member is waiting
+            S->>Cp: transition_to(OnHold)
+            S->>Rs: mark_ready(copy, today) — hold until today + 3 days
+        else queue empty
+            S->>Cp: transition_to(Available)
+        end
+        S->>DB: COMMIT
+        R-->>L: 200 {fine, copy_status, held_for_member_id}
+    end

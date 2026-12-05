@@ -1,0 +1,41 @@
+sequenceDiagram
+    autonumber
+    actor L as Librarian
+    participant R as routes (API)
+    participant S as CirculationService
+    participant Mb as Member
+    participant Cp as Copy
+    participant DB as Database
+    Note over L,DB: UC-05 Check out copy (FR-11, BR-01..BR-04)
+    L->>R: POST /loans {member_id, barcode} + token
+    R->>R: get_actor() — verify JWT, role = Librarian
+    R->>S: check_out(member_id, barcode, actor)
+    S->>DB: load member, copy, active loans, fine balance
+    DB-->>S: data
+    S->>Mb: ensure_can_borrow(active_loans, unpaid, has_overdue, today)
+    alt member blocked (suspended / expired / overdue / fines ≥ 5.00 / limit reached)
+        Mb-->>S: BusinessRuleError(BR-03 or BR-01)
+        S-->>R: error
+        R-->>L: 422 Problem Details {rule: "BR-03"}
+    else member may borrow
+        S->>Cp: ensure_can_be_lent_to(member_id, hold_member_id)
+        alt copy not Available and not held for this member
+            Cp-->>S: BusinessRuleError(BR-04)
+            R-->>L: 422 Problem Details {rule: "BR-04"}
+        else copy can be lent
+            opt copy is OnHold for this member
+                S->>S: reservation.fulfil()
+            end
+            S->>Cp: transition_to(OnLoan)
+            S->>S: Loan.open(due = today + 14 days)
+            S->>DB: COMMIT (UPDATE copies ... WHERE version = v, INSERT loan)
+            alt another request changed the copy first
+                DB-->>S: StaleDataError / unique index violation
+                S-->>R: ConflictError(CONCURRENCY)
+                R-->>L: 409 Problem Details
+            else committed
+                S-->>R: loan
+                R-->>L: 201 {loan, due_date}
+            end
+        end
+    end

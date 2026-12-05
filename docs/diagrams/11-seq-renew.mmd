@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor M as Member
+    participant R as routes (API)
+    participant S as CirculationService
+    participant Ln as Loan
+    participant DB as Database
+    Note over M,DB: UC-07 Renew loan (FR-13, BR-05)
+    M->>R: POST /loans/{id}/renew + token
+    R->>S: renew(loan_id, actor)
+    S->>DB: load loan
+    alt loan does not exist
+        R-->>M: 404 Problem Details
+    else loan belongs to another member
+        S-->>R: PermissionDeniedError(AUTH-OWNER)
+        R-->>M: 403 Problem Details
+    else own loan
+        S->>DB: count active reservations for the title
+        S->>Ln: renew(today, has_reservation, loan_period_days)
+        alt renewed twice already / overdue / title reserved
+            Ln-->>S: BusinessRuleError(BR-05)
+            R-->>M: 422 Problem Details
+        else allowed
+            Ln->>Ln: due_date = due_date + loan period, renewal_count + 1
+            S->>DB: COMMIT
+            R-->>M: 200 {loan with new due_date}
+        end
+    end
