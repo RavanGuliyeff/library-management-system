@@ -1,6 +1,6 @@
 # Requirements Specification — Library Management System
 
-**Author:** Ravan Guliyev · **Group:** M636i · **Version:** 1.0 · **Course:** Software Engineering
+**Author:** Ravan Guliyev · **Group:** M636i · **Version:** 1.1 (after CR-01) · **Course:** Software Engineering
 
 ---
 
@@ -46,7 +46,7 @@ user interface (the API is used through Swagger UI or any HTTP client).
 | --- | --- | --- |
 | Librarian | Primary user (role `Librarian`) | Fast and correct check-out/return, no manual fine calculation, clear overview of overdue loans |
 | Library member | User (role `Member`) | See own loans, due dates, fines; renew loans; reserve unavailable titles fairly |
-| Library manager | Sets lending policy (not a system user in v1) | Policies applied consistently |
+| Library manager | Sets lending policy (not a system user in v1) | Policies applied consistently; loan limits per member category |
 | Visitor | Anonymous user | Search the catalogue and see availability |
 | IT administrator | Installs and runs the system | Simple deployment (Docker), data security, backups |
 
@@ -57,8 +57,8 @@ policy change touch one place.
 
 | ID | Rule |
 | --- | --- |
-| BR-01 | A member may have at most **5** active loans. |
-| BR-02 | The loan period is **14 days**. The due date is check-out date + loan period. |
+| BR-01 | The maximum number of active loans depends on the member category: **Student 3, Staff 6** *(changed by CR-01; originally 5 for every member)*. |
+| BR-02 | The loan period depends on the member category: **Student 14 days, Staff 28 days** *(changed by CR-01; originally 14 days)*. The due date is check-out date + loan period. |
 | BR-03 | A member may not borrow if: the account is suspended, the membership has expired, unpaid fines are **≥ 5.00 AZN**, or the member has at least one overdue loan. |
 | BR-04 | A copy can be checked out only if its status is `Available`, or `OnHold` for the same member. |
 | BR-05 | A loan can be renewed at most **2 times**. It cannot be renewed if it is overdue or if the title has at least one active reservation. A renewal extends the due date by one loan period, counted from the current due date. |
@@ -88,7 +88,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this release).
 ### 5.3 Members
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-08 | A librarian shall register a member with name, unique e-mail and membership expiry date. | M |
+| FR-08 | A librarian shall register a member with name, unique e-mail, category (`Student` or `Staff`) and membership expiry date. *(category added by CR-01)* | M |
 | FR-09 | A librarian shall suspend and reactivate a member. | S |
 | FR-10 | Members shall register themselves online. | W |
 
@@ -118,8 +118,8 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this release).
 | FR-03 | **AC-03.1** Given valid data, when a librarian adds a title, then it is stored and returned with an id. **AC-03.2** Given an ISBN that already exists, when a title is added, then the response is 409 and nothing is stored. **AC-03.3** Given an invalid ISBN (not 10 or 13 digits), then the response is 400. |
 | FR-04 | **AC-04.1** Given an existing title, when a librarian adds a copy with a new barcode, then the copy is stored with status `Available`. **AC-04.2** Given a barcode that already exists, then the response is 409. |
 | FR-05 | **AC-05.1** Given titles in the catalogue, when anyone searches "harry", then all titles whose title or author contains "harry" (case-insensitive) are returned with their count of `Available` copies. **AC-05.2** Given a search by full ISBN, then exactly that title is returned. |
-| FR-08 | **AC-08.1** Given valid data, when a librarian registers a member, then the member is stored as active. **AC-08.2** Given an e-mail that already exists, then the response is 409. |
-| FR-11 | **AC-11.1** Given an active member with 2 loans and an `Available` copy, when the librarian checks out the copy, then a loan is created with due date = today + 14 days and the copy becomes `OnLoan`. **AC-11.2** Given a member with 5 active loans, then check-out is rejected with rule code BR-01. **AC-11.3** Given a member with unpaid fines of 5.00 AZN, then check-out is rejected (BR-03); with 4.99 AZN it is allowed. **AC-11.4** Given a suspended, expired or overdue member, then check-out is rejected (BR-03). **AC-11.5** Given a copy that is `OnLoan`, `Lost` or `Withdrawn`, or `OnHold` for another member, then check-out is rejected (BR-04). **AC-11.6** Given a copy `OnHold` for this member, then check-out succeeds and the reservation becomes `Fulfilled`. |
+| FR-08 | **AC-08.1** Given valid data, when a librarian registers a member, then the member is stored as active with the given category. **AC-08.2** Given an e-mail that already exists, then the response is 409. |
+| FR-11 | **AC-11.1** Given an active Student member with 2 loans and an `Available` copy, when the librarian checks out the copy, then a loan is created with due date = today + 14 days and the copy becomes `OnLoan`. **AC-11.2** Given a Student with 3 active loans, then check-out is rejected with rule code BR-01. **AC-11.3** Given a member with unpaid fines of 5.00 AZN, then check-out is rejected (BR-03); with 4.99 AZN it is allowed. **AC-11.4** Given a suspended, expired or overdue member, then check-out is rejected (BR-03). **AC-11.5** Given a copy that is `OnLoan`, `Lost` or `Withdrawn`, or `OnHold` for another member, then check-out is rejected (BR-04). **AC-11.6** Given a copy `OnHold` for this member, then check-out succeeds and the reservation becomes `Fulfilled`. |
 | FR-12 | **AC-12.1** Given a loan returned on or before its due date, then the loan is closed with fine 0.00 and the copy becomes `Available`. **AC-12.2** Given a loan returned 3 days late, then the fine is 0.60 AZN. **AC-12.3** Given a loan returned 60 days late, then the fine is 10.00 AZN (cap). **AC-12.4** Given a title with a waiting reservation, then the returned copy becomes `OnHold` for the first member in the queue (FR-15). |
 | FR-13 | **AC-13.1** Given a loan renewed 0 or 1 times, not overdue and without reservations on the title, when renewed, then the due date moves by one loan period and the renewal count increases. **AC-13.2** Given a loan already renewed 2 times, then renewal is rejected (BR-05). **AC-13.3** Given an overdue loan or a title with an active reservation, then renewal is rejected (BR-05). |
 | FR-14 | **AC-14.1** Given a title with no `Available` copy, when a member reserves it, then a reservation is created with queue position = number of waiting reservations + 1. **AC-14.2** Given a title with an `Available` copy, then the reservation is rejected (BR-06). **AC-14.3** Given a member with 3 active reservations, or who already reserved or borrows the title, then the reservation is rejected (BR-06). |
@@ -183,6 +183,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this release).
 | Version | Change |
 | --- | --- |
 | 1.0 | Initial specification: one loan limit (5) and loan period (14 days) for all members. |
+| 1.1 | **CR-01** applied: member categories Student/Staff with different limits and loan periods (BR-01, BR-02, FR-08). See `docs/07-change-request.md`. |
 
 ---
 
@@ -195,7 +196,7 @@ maximum number of checkouts and fine rules for combinations of patron category, 
 much in fines [2]. Regular and automatic renewals are not allowed when there is a hold on the item [3].
 Fines can be calculated when an item is returned or by a nightly job [4].
 
-**What we learned:** (1) lending rules can depend on the member category (not needed for the first release);
+**What we learned:** (1) lending rules should depend on the member category, which became CR-01;
 (2) blocking check-out when fines exceed a threshold is standard practice (BR-03); (3) renewals must be
 blocked when other people are waiting (BR-05); (4) calculating fines on return is a valid simple option
 (A-03). Koha's rule matrix is very powerful but hard to configure; we keep rules few and fixed.
@@ -212,7 +213,7 @@ is valuable but not essential for the first release (FR-21, Could).
 ### A.3 Summary
 | Feature | Koha | Libib | This system |
 | --- | --- | --- | --- |
-| Rules per member category | Yes (matrix) | Limited | No, one rule for all members |
+| Rules per member category | Yes (matrix) | Limited | Yes, two categories (BR-01/02) |
 | Fine blocks borrowing | Yes | Not documented | Yes (BR-03) |
 | Holds queue | Yes | Yes | Yes, FIFO per title (BR-06/08) |
 | Renewal blocked by holds | Yes | Not documented | Yes (BR-05) |
