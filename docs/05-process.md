@@ -22,8 +22,7 @@ git show v1.0:docs/01-requirements.md | grep BR-01   # rule before the change
 
 ## 2. Task board
 
-The plan and progress are tracked as issues (also created on GitHub Issues, see
-`scripts/create_issues.sh`). Final state of the board:
+The plan and progress are tracked as issues on this task board. Final state of the board:
 
 | ID | Task | Type | Branch | Status |
 | --- | --- | --- | --- | --- |
