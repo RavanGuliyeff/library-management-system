@@ -96,6 +96,7 @@ against each other (TC-U35 to TC-U45).
 | Transition | Trigger | Requirement |
 | --- | --- | --- |
 | Available → OnLoan | check out | FR-11 |
+| Available → OnHold | new copy while members wait | FR-04, FR-15 |
 | Available → Lost / Withdrawn | librarian marks it | FR-06 |
 | OnLoan → Available | return, queue empty | FR-12 |
 | OnLoan → OnHold | return, queue not empty | FR-15 |
@@ -104,7 +105,9 @@ against each other (TC-U35 to TC-U45).
 | OnHold → OnHold | hold expired or cancelled, next member waiting | FR-16, FR-17 |
 | OnHold → Available | hold expired or cancelled, queue empty | FR-16, FR-17 |
 
-`Lost` and `Withdrawn` are final states (assumption A-07).
+`Lost` and `Withdrawn` are final states (assumption A-07). The transition *Available → OnHold* was
+missing in the first version of the model; it was found during review and is logged as **DEF-01** in the
+test report.
 
 ## 4. Entity-relationship diagrams
 

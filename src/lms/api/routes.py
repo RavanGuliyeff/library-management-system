@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Query, status
 
-from lms.api.deps import ActorDep, CirculationDep, LibrarianDep, SessionDep, SettingsDep
+from lms.api.deps import ActorDep, CirculationDep, ClockDep, LibrarianDep, SessionDep, SettingsDep
 from lms.api.schemas import (
     CheckOutRequest,
     CopyCreate,
@@ -90,8 +90,10 @@ def add_title(body: TitleCreate, session: SessionDep, _: LibrarianDep) -> TitleO
 
 @catalog_router.post("/titles/{title_id}/copies", response_model=CopyOut,
                      status_code=status.HTTP_201_CREATED, summary="FR-04 Add a copy")
-def add_copy(title_id: int, body: CopyCreate, session: SessionDep, _: LibrarianDep) -> CopyOut:
-    return CopyOut.model_validate(catalog.add_copy(session, title_id=title_id, barcode=body.barcode))
+def add_copy(title_id: int, body: CopyCreate, session: SessionDep, clock: ClockDep,
+             _: LibrarianDep) -> CopyOut:
+    return CopyOut.model_validate(
+        catalog.add_copy(session, title_id=title_id, barcode=body.barcode, today=clock.today()))
 
 
 @catalog_router.patch("/copies/{copy_id}/status", response_model=CopyOut,
